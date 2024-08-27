@@ -24,6 +24,8 @@ namespace Compensaction.Share
 
         [Required]
         public string ConceptoNominaDescuento { get; set; }
+
+        public int AfectaBeneficio { get; set; }
     }
 
     public enum TipoPagoEnum
@@ -40,7 +42,14 @@ namespace Compensaction.Share
         CantidadCuotasCumplidasGerente = 9,
         ComisionFlatClienteNuevoReactivado=10,
         ComisionFlatClienteNuevoReactivadoGerente=11,
-
+        BonoMercaderia = 12,
+        
+        
+        ComisionFlatCompensatoria = 13,
+        CumplimientoCuotaGeneralCompensatoria = 14,
+        CantidadCuotasCumplidasCompensatoria = 15,
+        BonoClienteNuevoReactivado=18,
+        PlusSobreprecio=19
 
 
     }

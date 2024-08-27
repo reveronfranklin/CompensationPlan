@@ -21,14 +21,14 @@ namespace Compensation.Client
             services.AddSingleton<TemporalService>();
             services.AddSingleton<PeriodoService>();
             services.AddSingleton<HistoricoService>();
-            services.AddSingleton<TasaAñoMesService>();
+            services.AddSingleton<TasaAÃ±oMesService>();
             services.AddSingleton<RangoCumplimientoCuotaGeneralService>();
             services.AddSingleton<PorcCantidadCategoriasCubiertasService>();
             services.AddSingleton<ResumenOficinaTemporalService>();
             services.AddSingleton<ProductoCuotaService>();
             services.AddSingleton<CuotaVentasService>();
             services.AddSingleton<OrdenesPignoradasService>();
-            services.AddSingleton<AñoMesordenService>();
+            services.AddSingleton<AÃ±oMesordenService>();
             services.AddSingleton<FlatComisionGerenteService>();
             services.AddSingleton<PagoManualService>();
 

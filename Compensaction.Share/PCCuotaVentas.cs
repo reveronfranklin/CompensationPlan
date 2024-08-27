@@ -50,5 +50,13 @@ namespace Compensaction.Share
 
         public string Supervisor { get; set; }
 
+        public decimal VentaBs { get; set; }
+        
+        
+        public int LineaNegocio { get; set; }
+        public string DescripcionLineaNegocio { get; set; }
+        
+        
+        
     }
 }

@@ -90,15 +90,20 @@ namespace CompensationPlan.Calculo
                             foreach (var item in pCTemporal)
                             {
                                 proceso.RegistrosProcesados = cant++;
+                                Console.WriteLine($"Calculando el reg Nro:{item.Id} RC: {item.Documento}");
 
                                 calcularComision.CalcularRecibo(item.Id);
                                 
-                                Console.WriteLine($"Calculando el reg Nro:{item.Id}");
+                               
                             }
                             calcularComision.LimpiaCalculosNoValidos();
+                           
+                            calcularComision.LimpiaMercaderia(proceso.Desde, proceso.Hasta, proceso.UsuarioRegistro);
                         }
 
+                        
                         proceso.Culminado = true;
+                        proceso.Iniciado = false;
                         proceso.Accion = 0;
                         db.SaveChanges();
                         db.Database.ExecuteSqlCommand("PCSpResumenComisionTemporal @p0", "");
@@ -116,6 +121,7 @@ namespace CompensationPlan.Calculo
 
                         proceso.Accion = 0;
                         proceso.Culminado = true;
+                        proceso.Iniciado = false;
                         db.SaveChanges();
                     }
 

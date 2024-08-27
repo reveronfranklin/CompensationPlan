@@ -18,6 +18,7 @@ namespace Compensaction.Share
 
         [Required]
         public decimal PorcentajeGerente { get; set; }
+        public decimal PorcentajePlanAnterior { get; set; }
 
     }
 }

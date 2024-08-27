@@ -98,6 +98,31 @@ namespace Compensaction.Share
 
         public decimal BsComisionNuevoReactivado { get; set; }
         public decimal BsComisionNuevoReactivadoGerente { get; set; }
+        
+        
+        public decimal? ComisionCompensatorioComisionFlat{ get; set; }
+        public decimal? PorcCompensatorioComisionFlat { get; set; }
+        public decimal? FactorComisionFlat { get; set; }
+
+            
+        public decimal? ComisionCompensatorioCumplimientoCuotaGeneral{ get; set; }
+        public decimal? PorcCompensatorioCumplimientoCuotaGeneral { get; set; }
+        public decimal? FactorCumplimientoCuotaGeneral { get; set; }
+            
+        public decimal? ComisionCompensatorioCantidadCuotasCumplidas{ get; set; }
+        public decimal? PorcCompensatorioCantidadCuotasCumplidas { get; set; }
+        public decimal? FactorCantidadCuotasCumplidas { get; set; }
+
+        public int AfectaBeneficio { get; set; }
+        public decimal? Porcentaje{ get; set; }
+        
+        public decimal? ComisionPlusSobrePrecio { get; set; }
+        public decimal? FactorPlusSobrePrecio { get; set; }
+        public decimal? PorcentajePlusSobrePrecio { get; set; }
+        public decimal? Sobreprecio { get; set; }
+        public decimal? Concesion { get; set; }
+        public DateTime? FechaOrden { get; set; }
+        
     }
 
 }

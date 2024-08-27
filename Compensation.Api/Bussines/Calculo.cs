@@ -112,10 +112,38 @@ namespace Compensation.Api.Bussines
         }
 
         
+        //*****************Calcula Bonificacion compensatoria
+        public PagoCompensatorioView CalculaPagoCompensatorio(decimal factor, decimal BsComisionDef,decimal porcDef)
+        {
+            decimal Comision = 0;
+            decimal Porcentaje = 0;
+        
+   
+            PagoCompensatorioView result = new PagoCompensatorioView();
+            Porcentaje = (porcDef / factor) - porcDef;
+            Comision = (BsComisionDef * Porcentaje) / 100;
+
+            result.Comision = Comision;
+            result.Porcentaje= Porcentaje;
+            result.Factor = factor;
+
+
+            return result;
+
+
+
+        }
+
+
+        
 
         //************Calcula Recibo Por id de Tabla ****************************************************
         public void CalcularRecibo(decimal IdTabla)
         {
+   
+            PCSysFile pCSysfile = new PCSysFile();
+            pCSysfile = _context.PCSysfile.FirstOrDefault();
+             
             
             int idSubcategoria = 0;
             PCComisionesTemporal pCComisionesTemporal = new PCComisionesTemporal();
@@ -130,17 +158,38 @@ namespace Compensation.Api.Bussines
                 pCComisionesTemporal.BsComision = comisionFlat.Comision;
                 pCComisionesTemporal.PorcFlat = comisionFlat.Porcentaje;
 
+                var flatCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorComisionFlat,
+                    comisionFlat.Comision, comisionFlat.Porcentaje);
+                pCComisionesTemporal.ComisionCompensatorioComisionFlat = flatCompensatoria.Comision;
+                pCComisionesTemporal.PorcCompensatorioComisionFlat = flatCompensatoria.Porcentaje;
+                pCComisionesTemporal.FactorComisionFlat = flatCompensatoria.Factor;
+
                 var comisionCumplimientoCuotaGeneral = ComisionCumplimientoCuotaGeneral(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor.Trim(), pCComisionesTemporal.BsComision);
                 pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneral.Comision;
                 pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneral.Porcentaje;
                 pCComisionesTemporal.TotalCuotaMes = comisionCumplimientoCuotaGeneral.TotalCuota;
                 pCComisionesTemporal.TotalVentasMes = comisionCumplimientoCuotaGeneral.TotalVenta;
 
+                var comisionCumplimientoCuotaGeneralCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorCumplimientoCuotaGeneral,
+                    pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral, pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral);
+                pCComisionesTemporal.ComisionCompensatorioCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Comision;
+                pCComisionesTemporal.PorcCompensatorioCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Porcentaje;
+                pCComisionesTemporal.FactorCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Factor;
+                
+                
+                
                 var comisionCantidadCuotasCumplidas = ComisionCantidadCuotasCumplidas(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor, pCComisionesTemporal.BsComision);
                 pCComisionesTemporal.PorcCantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.Porcentaje;
                 pCComisionesTemporal.ComisionCantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.Comision;
                 pCComisionesTemporal.CantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.CantidadCuotasCumplidas;
 
+                
+                var comisionCantidadCuotasCumplidasCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorCantidadCuotasCumplidas,
+                    pCComisionesTemporal.ComisionCantidadCuotasCumplidas,  pCComisionesTemporal.PorcCantidadCuotasCumplidas);
+                pCComisionesTemporal.ComisionCompensatorioCantidadCuotasCumplidas  = comisionCantidadCuotasCumplidasCompensatoria.Comision;
+                pCComisionesTemporal.PorcCompensatorioCantidadCuotasCumplidas = comisionCantidadCuotasCumplidasCompensatoria.Porcentaje;
+                pCComisionesTemporal.FactorComisionFlat = comisionCantidadCuotasCumplidasCompensatoria.Factor;
+                
 
                 _context.Entry(pCComisionesTemporal).State = EntityState.Modified;
                 _context.SaveChanges();

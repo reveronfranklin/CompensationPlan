@@ -17,6 +17,8 @@ namespace CompensationPlan.Calculo
         public DbSet<PCRangoCumplimientoCuotaGeneral> PCRangoCumplimientoCuotaGeneral { get; set; }
         public DbSet<PCPorcCantidadCategoriasCubiertas> PCPorcCantidadCategoriasCubiertas { get; set; }
 
+        public DbSet<PcRangosFactorConcesion> PcRangosFactorConcesion { get; set; }
+        
         public DbSet<PCProducto> PCProducto { get; set; }
         public DbSet<PCComisionesTemporal> PCComisionesTemporal { get; set; }
         public DbSet<PCProceso> PCProceso { get; set; }
@@ -38,11 +40,15 @@ namespace CompensationPlan.Calculo
         public DbSet<WSMY693> WSMY693 { get; set; }
         public DbSet<PCResumenOficinaHistorico> PCResumenOficinaHistorico { get; set; }
         public DbSet<PCResumenComisionHistorico> PCResumenComisionHistorico { get; set; }
+        public DbSet<PCRangoComision> PCRangoComision { get; set; }
+        
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            optionsBuilder.UseSqlServer(@"Server=.;Database=PC;User Id=userweb;Password=userweb2003;MultipleActiveResultSets=true",
+            optionsBuilder.UseSqlServer("Server=172.28.107.19\\FSVEMCYN03D;Database=Mooreve;User Id=userweb;Password=userweb2003;MultipleActiveResultSets=true",
             opts => opts.CommandTimeout((int)TimeSpan.FromMinutes(10).TotalSeconds));
+            
+            
         }
     }
 }
