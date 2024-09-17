@@ -80,7 +80,7 @@ namespace CompensationPlan.Calculo
 
 
                         List<PCComisionesTemporal> pCTemporal = new List<PCComisionesTemporal>();
-                        pCTemporal = db.PCComisionesTemporal.ToList();
+                        pCTemporal = db.PCComisionesTemporal.Where(x=>x.Documento==340848) .ToList();
                         if (pCTemporal != null)
                         {
                             proceso.TotalReg = pCTemporal.Count;

@@ -24,6 +24,7 @@ namespace Compensaction.Share
         public string Producto { get; set; }
 
         public decimal MontoReal { get; set; }
+        public decimal MontoRecibo { get; set; }
 
         public decimal BsComision { get; set; }
 
