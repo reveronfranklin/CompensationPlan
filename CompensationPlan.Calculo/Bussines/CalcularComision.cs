@@ -595,7 +595,7 @@ namespace CompensationPlan.Calculo.Bussines
                 if (pCTemporal != null)
                 {
                     int cant = 1;
-                    foreach (var item in pCTemporal.Where(t=>t.Transaccion=="PM"))
+                    foreach (var item in pCTemporal.Where(t=>t.Transaccion=="PM" || t.Transaccion=="PN"))
                     {
                         //pCHistorico.Id = Guid.NewGuid().ToString();
                         //pCHistorico.IdCliente = item.IdCliente;
@@ -654,7 +654,7 @@ namespace CompensationPlan.Calculo.Bussines
                         proceso.RegistrosCerrados = cant++;
                         _context.SaveChanges();
                         //***** Marca el Pago Manual
-                        if (item.Transaccion == "PM")
+                        if (item.Transaccion == "PM" || item.Transaccion == "PN" )
                         {
                             MarcaPagosManuales(item);
                         }
@@ -1435,8 +1435,8 @@ namespace CompensationPlan.Calculo.Bussines
                     //15
                      //Se Crea Registro de Comision Cantidad cuotas cumplidas (TipoPagoEnum.=15)
                      if (!productoPagaPorRango && pagaPlanActual)
-                     {
-                          pCTemporalCantidadCuotasCumplidasCompensatorias.Id = Guid.NewGuid().ToString();
+                     { 
+                         pCTemporalCantidadCuotasCumplidasCompensatorias.Id = Guid.NewGuid().ToString();
                      pCTemporalCantidadCuotasCumplidasCompensatorias.IdCliente = pCComisionesTemporal.IdCliente;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.Transaccion = pCComisionesTemporal.Transaccion;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.Documento = pCComisionesTemporal.Documento;
@@ -1468,7 +1468,7 @@ namespace CompensationPlan.Calculo.Bussines
                      pCTemporalCantidadCuotasCumplidasCompensatorias.DocumentoString = pCTemporalCantidadCuotasCumplidasCompensatorias.Documento.ToString();
                      pCTemporalCantidadCuotasCumplidasCompensatorias.MontoRealString = ToCurrencyString(pCTemporalCantidadCuotasCumplidasCompensatorias.MontoReal);
                      pCTemporalCantidadCuotasCumplidasCompensatorias.IdPeriodo = proceso.IdPeriodo;
-                    apagar = CacularDiferenciaPagar(pCTemporalCA);
+                    apagar = CacularDiferenciaPagar(pCTemporalCantidadCuotasCumplidasCompensatorias);
                     pCTipoPago = _context.PCTipoPago.Where(t => t.Id == pCTemporalCantidadCuotasCumplidasCompensatorias.IdTipoPago).FirstOrDefault();
                     if (pCTipoPago != null)
                     {
@@ -1581,7 +1581,7 @@ namespace CompensationPlan.Calculo.Bussines
             if (pCTipoPago.FlagCalcular && concesion>0 && pagaPlanActual)
             {
                 
-                var temporal =  _context.PCTemporal.Where(t => t.Documento == pCComisionesTemporal.Documento).ToList();
+                var temporal =  _context.PCTemporal.Where(t => t.Documento == pCComisionesTemporal.Documento && t.Orden==pCComisionesTemporal.Orden).ToList();
                 if (temporal.Count() > 0)
                 {
                     decimal totalAfectaBeneficio = temporal.Where(x=> x.AfectaBeneficio==1).Sum(p => p.BsComision);
@@ -1621,7 +1621,7 @@ namespace CompensationPlan.Calculo.Bussines
             PCHistorico pCHistorico = new PCHistorico();
             pCHistorico = _context.PCHistorico.Where(h => h.Transaccion == pCTemporal.Transaccion &&
                                                       h.Documento == pCTemporal.Documento && h.Linea == pCTemporal.Linea &&
-                                                      h.Producto == pCTemporal.Producto && h.IdTipoPago == pCTemporal.IdTipoPago)
+                                                      h.Producto == pCTemporal.Producto && h.Orden==pCTemporal.Orden && h.IdTipoPago == pCTemporal.IdTipoPago)
                                                .FirstOrDefault();
             if (pCHistorico == null)
             {
@@ -1764,7 +1764,7 @@ namespace CompensationPlan.Calculo.Bussines
             List<PCHistorico> pCHistorico = new List<PCHistorico>();
             pCHistorico = _context.PCHistorico.Where(h => h.Transaccion == pCTemporal.Transaccion &&
                                                       h.Documento == pCTemporal.Documento && h.Linea == pCTemporal.Linea &&
-                                                      h.Producto == pCTemporal.Producto && h.IdTipoPago == pCTemporal.IdTipoPago)
+                                                      h.Producto == pCTemporal.Producto && h.Orden==pCTemporal.Orden && h.IdTipoPago == pCTemporal.IdTipoPago)
                                                .ToList();
             if (pCHistorico == null)
             {
