@@ -93,10 +93,11 @@ namespace CompensationPlan.Calculo
                                 proceso.RegistrosProcesados = cant++;
                                 Console.WriteLine($"Calculando el reg Nro:{item.Id} RC: {item.Documento}");
 
-                                calcularComision.CalcularRecibo(item.Id);
+                                 calcularComision.CalcularRecibo(item.Id);
                                 
                                
                             }
+                            
                             calcularComision.LimpiaCalculosNoValidos();
                            
                             calcularComision.LimpiaMercaderia(proceso.Desde, proceso.Hasta, proceso.UsuarioRegistro);

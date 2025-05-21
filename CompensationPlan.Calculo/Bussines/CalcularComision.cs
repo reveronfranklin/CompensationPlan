@@ -401,7 +401,7 @@ namespace CompensationPlan.Calculo.Bussines
         {
 
             PCSysFile pCSysfile = new PCSysFile();
-            pCSysfile = _context.PCSysfile.FirstOrDefault();
+            pCSysfile =  _context.PCSysfile.FirstOrDefault();
 
             int idSubcategoria = 0;
             PCComisionesTemporal pCComisionesTemporal = new PCComisionesTemporal();
@@ -409,7 +409,7 @@ namespace CompensationPlan.Calculo.Bussines
 
 
 
-            pCComisionesTemporal = _context.PCComisionesTemporal.Find(IdTabla);
+            pCComisionesTemporal =  _context.PCComisionesTemporal.Find(IdTabla);
             if (pCComisionesTemporal != null)
             {
                
