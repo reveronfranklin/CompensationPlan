@@ -1,14 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Compensaction.Share;
+﻿using Compensaction.Share;
 using Compensation.Api.Bussines;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using Compensation.Api.Dtos;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.Diagnostics;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
 
 namespace Compensation.Api.Controllers
 {
@@ -24,6 +26,120 @@ namespace Compensation.Api.Controllers
         public CalculoController(CompensationDbContext context)
         {
             _context = context;
+        }
+
+        [HttpPost]
+        [Route("[action]")]
+
+        public async Task<IActionResult> GetTemporal()
+        {
+
+           
+            var result = await _context.PCComisionesTemporal.ToListAsync();
+            var listIds = result.Select(x => x.Id).ToList();
+            return Ok(listIds);
+        }
+
+
+
+        [HttpPost]
+        [Route("[action]")]
+
+        public async Task<IActionResult> CrearTemporal()
+        {
+
+            CalcularComision calcularComision = new CalcularComision(_context);
+            var proceso = _context.PCProceso.FirstOrDefault();
+            if (proceso != null)
+            {
+                 _context.Database.ExecuteSqlCommand("PCLimpiaTemporal @p0", "");
+                 calcularComision.extraerDatos(proceso.Desde, proceso.Hasta, proceso.UsuarioRegistro);
+
+            }
+
+            var result = await _context.PCComisionesTemporal.ToListAsync();
+            var listIds = result.Select(x => x.Id).ToList();
+            return Ok(listIds); ;
+        }
+
+        [HttpPost]
+        [Route("[action]")]
+
+        public async Task<IActionResult> LimpiaTemporal()
+        {
+            CalcularComision calcularComision = new CalcularComision(_context);
+            calcularComision.LimpiaCalculosNoValidos();
+            var proceso = _context.PCProceso.FirstOrDefault();
+            if (proceso != null)
+            {
+                calcularComision.LimpiaMercaderia(proceso.Desde, proceso.Hasta, proceso.UsuarioRegistro);
+
+            }
+
+
+            return Ok();
+        }
+
+        [HttpPost]
+        [Route("[action]")]
+        public async Task<IActionResult> MarcaProcesoCulminado(MarcarProcesoDto dto)
+        {
+
+            _context.Database.ExecuteSqlCommand("PCMarcaProcesoCulminado @p0", dto.Duracion);
+          
+            return Ok();
+        }
+
+
+
+
+        [HttpPost]
+        [Route("[action]")]
+        public async Task<IActionResult> CalcularPorId(ReciboFilterDto filter)
+        {
+
+            ResultDto<string> result = new ResultDto<string>(null);
+            try
+            {
+                if (filter.Id == null)
+                {
+                    result.Data = "";
+                    result.IsSuccess = false;
+                    result.Message = "El Id del recibo es obligatorio.";
+                    return Ok(result);
+                }
+
+                CalcularComision calcularComision = new CalcularComision(_context);
+                var calculo =calcularComision.CalcularRecibo(filter.Id);
+
+             
+                
+                if(calculo!="")
+                {
+                    result.Data = "";
+                    result.IsSuccess = false;
+                    result.Message= calculo;
+                    return Ok(result);
+                }
+                result.IsSuccess = true;
+                result.Message = "Cálculo realizado correctamente.";
+               
+                return Ok(result);
+            }
+            catch (Exception e)
+            {
+                var a = e.Message;
+                ResultDto<Exception> resultE = new ResultDto<Exception>(e);
+                result.IsSuccess = false;
+            
+                if (e.InnerException == null)
+                    result.Message = e.Message;
+                else
+                    result.Message = e.InnerException.Message;
+
+                return BadRequest(result);
+            }
+            
         }
 
 

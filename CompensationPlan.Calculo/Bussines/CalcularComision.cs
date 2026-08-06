@@ -397,7 +397,7 @@ namespace CompensationPlan.Calculo.Bussines
         
         
         //************Calcula Recibo Por id de Tabla ****************************************************
-        public void CalcularRecibo(decimal IdTabla)
+        public async Task CalcularRecibo(decimal IdTabla)
         {
 
             PCSysFile pCSysfile = new PCSysFile();
@@ -409,7 +409,7 @@ namespace CompensationPlan.Calculo.Bussines
 
 
 
-            pCComisionesTemporal =  _context.PCComisionesTemporal.Find(IdTabla);
+            pCComisionesTemporal =  _context.PCComisionesTemporal.Where(x=>x.Id==IdTabla).FirstOrDefault();
             if (pCComisionesTemporal != null)
             {
                
@@ -420,12 +420,12 @@ namespace CompensationPlan.Calculo.Bussines
                     fechaOrden = (DateTime)GetfechaOrden(pCComisionesTemporal.Orden.ToString());
                     if (fechaOrden==null)
                     {
-                        fechaOrden = pCComisionesTemporal.FechaIngreso;
+                        fechaOrden = (DateTime)pCComisionesTemporal.FechaIngreso;
                     }
                 }
                 else
                 {
-                    fechaOrden = pCComisionesTemporal.FechaIngreso;
+                    fechaOrden = (DateTime)pCComisionesTemporal.FechaIngreso;
 
                 }
 
@@ -450,11 +450,22 @@ namespace CompensationPlan.Calculo.Bussines
                 if (pCTipoPago.FlagCalcular)
                 {
 
-                    var añoMesOrden = AñoOrden(pCComisionesTemporal.Orden.ToString(), pCComisionesTemporal.FechaIngreso);
+                    var añoMesOrden = AñoOrden(pCComisionesTemporal.Orden.ToString(),(DateTime) pCComisionesTemporal.FechaIngreso);
 
                     idSubcategoria = SubcategoriaProducto(pCComisionesTemporal.Producto.Trim());
                     //Comision Flat vendedor
-                    var comisionFlat = ComisionFlat(idSubcategoria, pCComisionesTemporal.MontoReal,pCComisionesTemporal.Orden,pCComisionesTemporal.Producto.Trim(),pagaPlanActual);
+                    var comisionFlat = ComisionFlat(idSubcategoria, (decimal)pCComisionesTemporal.MontoReal,(long)pCComisionesTemporal.Orden,pCComisionesTemporal.Producto.Trim(),pagaPlanActual);
+
+                 
+                    var historicoComisionFlat = GetHistorico(pCComisionesTemporal.Transaccion, (decimal)pCComisionesTemporal.Documento, (short)pCComisionesTemporal.Linea, pCComisionesTemporal.Producto, (long)pCComisionesTemporal.Orden, 3);
+                    if (historicoComisionFlat != null)
+                    {
+                        var totalpagado= GetToTalPagadoHistorico(pCComisionesTemporal.Transaccion, (decimal)pCComisionesTemporal.Documento, (short)pCComisionesTemporal.Linea, pCComisionesTemporal.Producto, (long)pCComisionesTemporal.Orden, 3);
+
+                        comisionFlat.Comision = totalpagado;
+                    }
+                   
+
                     pCComisionesTemporal.BsComision = comisionFlat.Comision;
                     pCComisionesTemporal.PorcFlat = comisionFlat.Porcentaje;
                     if (clientePagaComisionDoble)
@@ -463,7 +474,7 @@ namespace CompensationPlan.Calculo.Bussines
                     }
 
                     //********** Plus SobrePrecio ************
-                    decimal concesion = GetConcesion(pCComisionesTemporal.Orden);
+                    decimal concesion = GetConcesion((long)pCComisionesTemporal.Orden);
                     decimal factorConcesion = GetFactorConcesion(concesion);
                     
                     pCComisionesTemporal.Concesion = concesion;
@@ -475,17 +486,16 @@ namespace CompensationPlan.Calculo.Bussines
                     pCComisionesTemporal.Sobreprecio = 0;
                     if (pagaPlanActual  && !productoPagaPorRango)
                     {
-                        var plusSobreprecio = CalculaComisionSobrePrecio(factorConcesion, pCComisionesTemporal.MontoReal, concesion);
+                        var plusSobreprecio = CalculaComisionSobrePrecio(factorConcesion, (decimal)pCComisionesTemporal.MontoReal, concesion);
                         pCComisionesTemporal.ComisionPlusSobrePrecio = plusSobreprecio.Comision;
                         pCComisionesTemporal.FactorPlusSobrePrecio = factorConcesion;
                         pCComisionesTemporal.PorcentajePlusSobrePrecio = plusSobreprecio.Porcentaje;
                         pCComisionesTemporal.Sobreprecio = plusSobreprecio.Sobreprecio;
                       
                     }
+
+
                  
-                    
-                    
-                    
                     pCComisionesTemporal.ComisionCompensatorioComisionFlat = 0;
                     pCComisionesTemporal.PorcCompensatorioComisionFlat =0;
                     pCComisionesTemporal.FactorComisionFlat =0;
@@ -493,7 +503,7 @@ namespace CompensationPlan.Calculo.Bussines
                     {
                         //Comision Flat vendedor Compensatoria
                         var flatCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorComisionFlat,
-                            comisionFlat.Comision, comisionFlat.Porcentaje);
+                           (decimal) pCComisionesTemporal.BsComision, comisionFlat.Porcentaje);
                         pCComisionesTemporal.ComisionCompensatorioComisionFlat = flatCompensatoria.Comision;
                         pCComisionesTemporal.PorcCompensatorioComisionFlat = flatCompensatoria.Porcentaje;
                         pCComisionesTemporal.FactorComisionFlat = flatCompensatoria.Factor;
@@ -503,7 +513,7 @@ namespace CompensationPlan.Calculo.Bussines
                     
                     
                     //Cumplimiento Cuota General Vendedor
-                    var comisionCumplimientoCuotaGeneral = ComisionCumplimientoCuotaGeneral(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor.Trim(), pCComisionesTemporal.BsComision,pCComisionesTemporal.Producto.Trim(),pagaPlanActual);
+                    var comisionCumplimientoCuotaGeneral = ComisionCumplimientoCuotaGeneral(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor.Trim(),(decimal) pCComisionesTemporal.BsComision, pCComisionesTemporal.Producto.Trim(),pagaPlanActual);
                     pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneral.Comision;
                     pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneral.Porcentaje;
                     pCComisionesTemporal.TotalCuotaMes = comisionCumplimientoCuotaGeneral.TotalCuota;
@@ -513,7 +523,7 @@ namespace CompensationPlan.Calculo.Bussines
                     if (pagaPlanActual && !productoPagaPorRango)
                     {
                         var comisionCumplimientoCuotaGeneralCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorCumplimientoCuotaGeneral,
-                            pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral, pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral);
+                            (decimal)pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral, (decimal)pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral);
                         pCComisionesTemporal.ComisionCompensatorioCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Comision;
                         pCComisionesTemporal.PorcCompensatorioCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Porcentaje;
                         pCComisionesTemporal.FactorCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Factor;
@@ -522,7 +532,8 @@ namespace CompensationPlan.Calculo.Bussines
                    
                     
                     //Cantidad Cuotas Cumplidas Vendedor
-                    var comisionCantidadCuotasCumplidas = ComisionCantidadCuotasCumplidas(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor, pCComisionesTemporal.BsComision,pCComisionesTemporal.Producto.Trim(),pagaPlanActual);
+                    var comisionCantidadCuotasCumplidas = ComisionCantidadCuotasCumplidas(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor, (decimal)pCComisionesTemporal.BsComision,pCComisionesTemporal.Producto.Trim(),pagaPlanActual);
+                    
                     pCComisionesTemporal.PorcCantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.Porcentaje;
                     pCComisionesTemporal.ComisionCantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.Comision;
                     pCComisionesTemporal.CantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.CantidadCuotasCumplidas;
@@ -531,7 +542,7 @@ namespace CompensationPlan.Calculo.Bussines
                     if (pagaPlanActual)
                     {
                         var comisionCantidadCuotasCumplidasCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorCantidadCuotasCumplidas,
-                            pCComisionesTemporal.ComisionCantidadCuotasCumplidas,  pCComisionesTemporal.PorcCantidadCuotasCumplidas);
+                            (decimal)pCComisionesTemporal.ComisionCantidadCuotasCumplidas,  (decimal)pCComisionesTemporal.PorcCantidadCuotasCumplidas);
                         pCComisionesTemporal.ComisionCompensatorioCantidadCuotasCumplidas  = comisionCantidadCuotasCumplidasCompensatoria.Comision;
                         pCComisionesTemporal.PorcCompensatorioCantidadCuotasCumplidas = comisionCantidadCuotasCumplidasCompensatoria.Porcentaje;
                         pCComisionesTemporal.FactorCantidadCuotasCumplidas = comisionCantidadCuotasCumplidasCompensatoria.Factor;
@@ -584,6 +595,20 @@ namespace CompensationPlan.Calculo.Bussines
 
         public void Cierre()
         {
+            var procesoCierre = _context.PCProceso.FirstOrDefault();
+            if (procesoCierre == null)
+            {
+                throw new InvalidOperationException("No existe el proceso de compensación a cerrar.");
+            }
+
+            _context.Database.ExecuteSqlCommand(
+                "sp_CompensationPlan_CloseLegacyPeriod @p0, @p1, @p2",
+                procesoCierre.Id,
+                procesoCierre.UsuarioRegistro ?? "SYSTEM",
+                Guid.NewGuid());
+            return;
+
+#pragma warning disable CS0162 // Flujo legacy conservado temporalmente como referencia de compatibilidad.
             List<PCTemporal> pCTemporal = new List<PCTemporal>();
             PCHistorico pCHistorico = new PCHistorico();
             PCTipoPago pCTipoPago = new PCTipoPago();
@@ -669,6 +694,7 @@ namespace CompensationPlan.Calculo.Bussines
                 _context.Database.ExecuteSqlCommand("PCSpResumenComisionHistorico @p0", proceso.IdPeriodo);
                 _context.Database.ExecuteSqlCommand("PCLimpiaTemporal @p0", "");
             }
+#pragma warning restore CS0162
 
 
            
@@ -757,16 +783,25 @@ namespace CompensationPlan.Calculo.Bussines
         public decimal GetConcesion(long orden)
         {
             decimal result=0;
-            _context.Database.ExecuteSqlCommand("PCAñoOrden @p0", orden);
-     
-            PCAñoMesOrden pCAñoMesOrden = new PCAñoMesOrden();
-            pCAñoMesOrden = _context.PCAñoMesOrden.Where(v => v.Orden == orden.ToString()).FirstOrDefault();
-            if (pCAñoMesOrden != null)
+            try
             {
-                result = pCAñoMesOrden.Concesion;
-            }
-            return result;
+                _context.Database.ExecuteSqlCommand("PCAñoOrden @p0", orden);
 
+                PCAñoMesOrden pCAñoMesOrden = new PCAñoMesOrden();
+                pCAñoMesOrden = _context.PCAñoMesOrden.Where(v => v.Orden == orden.ToString()).FirstOrDefault();
+                if (pCAñoMesOrden != null)
+                {
+                    result = pCAñoMesOrden.Concesion;
+                }
+                return result;
+
+            }
+            catch (Exception)
+            {
+
+                return result;
+            }
+           
         }
 
         public void CreaDetalleTemporalPotTipoPago(PCComisionesTemporal pCComisionesTemporal, int tipoPago,decimal bsComision,decimal montoRecibo,decimal concesion)
@@ -791,18 +826,18 @@ namespace CompensationPlan.Calculo.Bussines
             pCTemporal.Id = Guid.NewGuid().ToString();
             pCTemporal.IdCliente = pCComisionesTemporal.IdCliente;
             pCTemporal.Transaccion = pCComisionesTemporal.Transaccion;
-            pCTemporal.Documento = pCComisionesTemporal.Documento;
-            pCTemporal.Linea = pCComisionesTemporal.Linea;
+            pCTemporal.Documento = (decimal)pCComisionesTemporal.Documento;
+            pCTemporal.Linea = (short)pCComisionesTemporal.Linea;
             pCTemporal.IdVendedor = pCComisionesTemporal.IdVendedor;
-            pCTemporal.Orden = pCComisionesTemporal.Orden;
+            pCTemporal.Orden = (long)pCComisionesTemporal.Orden;
             pCTemporal.Producto = pCComisionesTemporal.Producto;
-            pCTemporal.MontoReal = pCComisionesTemporal.MontoReal;
+            pCTemporal.MontoReal = (decimal)pCComisionesTemporal.MontoReal;
             pCTemporal.BsComision = bsComision;
             pCTemporal.Porcentaje = pCComisionesTemporal.Porcentaje;
             pCTemporal.Concesion = concesion;
-            pCTemporal.PorcFlat = pCComisionesTemporal.PorcFlat;
-            pCTemporal.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-            pCTemporal.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+            pCTemporal.PorcFlat = (decimal)pCComisionesTemporal.PorcFlat;
+            pCTemporal.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+            pCTemporal.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                 
             pCTemporal.PeriodoDesde = periodoDesde;
             pCTemporal.PeriodoHasta = periodoHasta;
@@ -816,7 +851,7 @@ namespace CompensationPlan.Calculo.Bussines
             pCTemporal.MontoString = ToCurrencyString(bsComision);
             pCTemporal.OrdenString = pCComisionesTemporal.Orden.ToString();
             pCTemporal.DocumentoString = pCComisionesTemporal.Documento.ToString();
-            pCTemporal.MontoRealString = ToCurrencyString(pCComisionesTemporal.MontoReal);
+            pCTemporal.MontoRealString = ToCurrencyString((decimal)pCComisionesTemporal.MontoReal);
             pCTemporal.IdTipoPago = tipoPago;
             pCTemporal.IdPeriodo = proceso.IdPeriodo;
             pCTemporal.FechaOrden = pCComisionesTemporal.FechaOrden;
@@ -907,7 +942,7 @@ namespace CompensationPlan.Calculo.Bussines
             }
             else
             {
-                fechaOrden = pCComisionesTemporal.FechaIngreso;
+                fechaOrden = (DateTime)pCComisionesTemporal.FechaIngreso;
 
             }
           
@@ -940,18 +975,18 @@ namespace CompensationPlan.Calculo.Bussines
                 pCTemporalCF.Id = Guid.NewGuid().ToString();
                 pCTemporalCF.IdCliente = pCComisionesTemporal.IdCliente;
                 pCTemporalCF.Transaccion = pCComisionesTemporal.Transaccion;
-                pCTemporalCF.Documento = pCComisionesTemporal.Documento;
-                pCTemporalCF.Linea = pCComisionesTemporal.Linea;
+                pCTemporalCF.Documento = (decimal)pCComisionesTemporal.Documento;
+                pCTemporalCF.Linea = (short)pCComisionesTemporal.Linea;
                 pCTemporalCF.IdVendedor = pCComisionesTemporal.IdVendedor;
-                pCTemporalCF.Orden = pCComisionesTemporal.Orden;
+                pCTemporalCF.Orden = (long)pCComisionesTemporal.Orden;
                 pCTemporalCF.Producto = pCComisionesTemporal.Producto;
-                pCTemporalCF.MontoReal = pCComisionesTemporal.MontoReal;
-                pCTemporalCF.MontoRecibo = pCComisionesTemporal.MontoReal;
-                pCTemporalCF.BsComision = pCComisionesTemporal.BsComision;
-                pCTemporalCF.PorcFlat = pCComisionesTemporal.PorcFlat;
+                pCTemporalCF.MontoReal = (decimal)pCComisionesTemporal.MontoReal;
+                pCTemporalCF.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
+                pCTemporalCF.BsComision = (decimal)pCComisionesTemporal.BsComision;
+                pCTemporalCF.PorcFlat = (decimal)pCComisionesTemporal.PorcFlat;
                 pCTemporalCF.Porcentaje = pCComisionesTemporal.PorcFlat;
-                pCTemporalCF.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                pCTemporalCF.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+                pCTemporalCF.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                pCTemporalCF.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                 pCTemporalCF.FechaOrden = pCComisionesTemporal.FechaOrden;
                 pCTemporalCF.Concesion = pCComisionesTemporal.Concesion;
                 pCTemporalCF.PeriodoDesde = periodoDesde;
@@ -1000,13 +1035,13 @@ namespace CompensationPlan.Calculo.Bussines
                    pCTemporalSobreprecio.Id = Guid.NewGuid().ToString();
                    pCTemporalSobreprecio.IdCliente = pCComisionesTemporal.IdCliente;
                    pCTemporalSobreprecio.Transaccion = pCComisionesTemporal.Transaccion;
-                   pCTemporalSobreprecio.Documento = pCComisionesTemporal.Documento;
-                   pCTemporalSobreprecio.Linea = pCComisionesTemporal.Linea;
+                   pCTemporalSobreprecio.Documento = (decimal)pCComisionesTemporal.Documento;
+                   pCTemporalSobreprecio.Linea = (short)pCComisionesTemporal.Linea;
                    pCTemporalSobreprecio.IdVendedor = pCComisionesTemporal.IdVendedor;
-                   pCTemporalSobreprecio.Orden = pCComisionesTemporal.Orden;
+                   pCTemporalSobreprecio.Orden = (long)pCComisionesTemporal.Orden;
                    pCTemporalSobreprecio.Producto = pCComisionesTemporal.Producto;
                    pCTemporalSobreprecio.MontoReal = (decimal)pCComisionesTemporal.Sobreprecio;
-                   pCTemporalSobreprecio.MontoRecibo = pCComisionesTemporal.MontoReal;
+                   pCTemporalSobreprecio.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
                    pCTemporalSobreprecio.BsComision = (decimal)pCComisionesTemporal.ComisionPlusSobrePrecio;
                    pCTemporalSobreprecio.Porcentaje = pCTemporalFlatCompensatoria.PorcentajePlusSobrePrecio;
                    pCTemporalSobreprecio.ComisionPlusSobrePrecio =
@@ -1035,8 +1070,8 @@ namespace CompensationPlan.Calculo.Bussines
                    pCTemporalSobreprecio.ComisionRangoCumplimientoCuotaGeneral = 0;
                    pCTemporalSobreprecio.PorcRangoCumplimientoCuotaGeneral = 0;
                    pCTemporalSobreprecio.PorcFlat = 0;
-                   pCTemporalSobreprecio.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                   pCTemporalSobreprecio.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+                   pCTemporalSobreprecio.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                   pCTemporalSobreprecio.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                    pCTemporalSobreprecio.IdTipoPago = (int)TipoPagoEnum.PlusSobreprecio;
                    pCTemporalSobreprecio.PeriodoDesde = periodoDesde;
                    pCTemporalSobreprecio.PeriodoHasta = periodoHasta;
@@ -1066,13 +1101,13 @@ namespace CompensationPlan.Calculo.Bussines
                pCTemporalFlatCompensatoria.Id = Guid.NewGuid().ToString();
                pCTemporalFlatCompensatoria.IdCliente = pCComisionesTemporal.IdCliente;
                pCTemporalFlatCompensatoria.Transaccion = pCComisionesTemporal.Transaccion;
-               pCTemporalFlatCompensatoria.Documento = pCComisionesTemporal.Documento;
-               pCTemporalFlatCompensatoria.Linea = pCComisionesTemporal.Linea;
+               pCTemporalFlatCompensatoria.Documento = (decimal)pCComisionesTemporal.Documento;
+               pCTemporalFlatCompensatoria.Linea = (short)pCComisionesTemporal.Linea;
                pCTemporalFlatCompensatoria.IdVendedor = pCComisionesTemporal.IdVendedor;
-               pCTemporalFlatCompensatoria.Orden = pCComisionesTemporal.Orden;
+               pCTemporalFlatCompensatoria.Orden = (long)pCComisionesTemporal.Orden;
                pCTemporalFlatCompensatoria.Producto = pCComisionesTemporal.Producto;
-               pCTemporalFlatCompensatoria.MontoReal = pCComisionesTemporal.BsComision;
-               pCTemporalFlatCompensatoria.MontoRecibo = pCComisionesTemporal.MontoReal;
+               pCTemporalFlatCompensatoria.MontoReal = (decimal)pCComisionesTemporal.BsComision;
+               pCTemporalFlatCompensatoria.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
                pCTemporalFlatCompensatoria.BsComision = (decimal)pCComisionesTemporal.ComisionCompensatorioComisionFlat;
                pCTemporalFlatCompensatoria.ComisionCompensatorioComisionFlat =
                    (decimal)pCComisionesTemporal.ComisionCompensatorioComisionFlat;
@@ -1095,8 +1130,8 @@ namespace CompensationPlan.Calculo.Bussines
                pCTemporalFlatCompensatoria.ComisionRangoCumplimientoCuotaGeneral = 0;
                pCTemporalFlatCompensatoria.PorcRangoCumplimientoCuotaGeneral = 0;
                pCTemporalFlatCompensatoria.PorcFlat = 0;
-               pCTemporalFlatCompensatoria.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-               pCTemporalFlatCompensatoria.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+               pCTemporalFlatCompensatoria.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+               pCTemporalFlatCompensatoria.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                pCTemporalFlatCompensatoria.IdTipoPago = (int)TipoPagoEnum.ComisionFlatCompensatoria;
                pCTemporalFlatCompensatoria.PeriodoDesde = periodoDesde;
                pCTemporalFlatCompensatoria.PeriodoHasta = periodoHasta;
@@ -1136,20 +1171,20 @@ namespace CompensationPlan.Calculo.Bussines
                     pCTemporalCFNuevo.Id = Guid.NewGuid().ToString();
                     pCTemporalCFNuevo.IdCliente = pCComisionesTemporal.IdCliente;
                     pCTemporalCFNuevo.Transaccion = pCComisionesTemporal.Transaccion;
-                    pCTemporalCFNuevo.Documento = pCComisionesTemporal.Documento;
-                    pCTemporalCFNuevo.Linea = pCComisionesTemporal.Linea;
+                    pCTemporalCFNuevo.Documento = (decimal)pCComisionesTemporal.Documento;
+                    pCTemporalCFNuevo.Linea = (short)pCComisionesTemporal.Linea;
                     pCTemporalCFNuevo.IdVendedor = pCComisionesTemporal.IdVendedor;
-                    pCTemporalCFNuevo.Orden = pCComisionesTemporal.Orden;
+                    pCTemporalCFNuevo.Orden = (long)pCComisionesTemporal.Orden;
                     pCTemporalCFNuevo.Producto = pCComisionesTemporal.Producto;
-                    pCTemporalCFNuevo.MontoReal = pCComisionesTemporal.MontoReal;
-                    pCTemporalCFNuevo.MontoRecibo = pCComisionesTemporal.MontoReal;
-                    pCTemporalCFNuevo.BsComision = pCComisionesTemporal.BsComision;
-                    pCTemporalCFNuevo.PorcFlat = pCComisionesTemporal.PorcFlat;
+                    pCTemporalCFNuevo.MontoReal = (decimal)pCComisionesTemporal.MontoReal;
+                    pCTemporalCFNuevo.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
+                    pCTemporalCFNuevo.BsComision = (decimal)pCComisionesTemporal.BsComision;
+                    pCTemporalCFNuevo.PorcFlat = (decimal)pCComisionesTemporal.PorcFlat;
                     pCTemporalCFNuevo.Porcentaje = pCComisionesTemporal.PorcFlat;
                     pCTemporalCFNuevo.FechaOrden = pCComisionesTemporal.FechaOrden;
                     pCTemporalCFNuevo.Concesion = pCComisionesTemporal.Concesion;
-                    pCTemporalCFNuevo.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                    pCTemporalCFNuevo.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+                    pCTemporalCFNuevo.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                    pCTemporalCFNuevo.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                 
                     pCTemporalCFNuevo.PeriodoDesde = periodoDesde;
                     pCTemporalCFNuevo.PeriodoHasta = periodoHasta;
@@ -1257,23 +1292,23 @@ namespace CompensationPlan.Calculo.Bussines
                     pCTemporalCC.Id = Guid.NewGuid().ToString();
                     pCTemporalCC.IdCliente = pCComisionesTemporal.IdCliente;
                     pCTemporalCC.Transaccion = pCComisionesTemporal.Transaccion;
-                    pCTemporalCC.Documento = pCComisionesTemporal.Documento;
-                    pCTemporalCC.Linea = pCComisionesTemporal.Linea;
+                    pCTemporalCC.Documento = (decimal)pCComisionesTemporal.Documento;
+                    pCTemporalCC.Linea = (short)pCComisionesTemporal.Linea;
                     pCTemporalCC.IdVendedor = pCComisionesTemporal.IdVendedor;
-                    pCTemporalCC.Orden = pCComisionesTemporal.Orden;
+                    pCTemporalCC.Orden = (long)pCComisionesTemporal.Orden;
                     pCTemporalCC.Producto = pCComisionesTemporal.Producto;
-                    pCTemporalCC.MontoReal = pCComisionesTemporal.BsComision;
-                    pCTemporalCC.MontoRecibo = pCComisionesTemporal.MontoReal;
-                    pCTemporalCC.BsComision = pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral;
+                    pCTemporalCC.MontoReal = (decimal)pCComisionesTemporal.BsComision;
+                    pCTemporalCC.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
+                    pCTemporalCC.BsComision = (decimal)pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral;
                     pCTemporalCC.Porcentaje = pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral;
                     pCTemporalCC.PorcFlat = 0;
                     pCTemporalCC.FechaOrden = pCComisionesTemporal.FechaOrden;
                     pCTemporalCC.Concesion = pCComisionesTemporal.Concesion;
-                    pCTemporalCC.ComisionRangoCumplimientoCuotaGeneral = pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral;
-                    pCTemporalCC.PorcRangoCumplimientoCuotaGeneral = pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral;
+                    pCTemporalCC.ComisionRangoCumplimientoCuotaGeneral = (decimal)pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral;
+                    pCTemporalCC.PorcRangoCumplimientoCuotaGeneral = (decimal)pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral;
 
-                    pCTemporalCC.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                    pCTemporalCC.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+                    pCTemporalCC.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                    pCTemporalCC.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                     pCTemporalCC.IdTipoPago = (int)TipoPagoEnum.CumplimientoCuotaGeneral;
                     pCTemporalCC.PeriodoDesde = periodoDesde;
                     pCTemporalCC.PeriodoHasta = periodoHasta;
@@ -1306,13 +1341,13 @@ namespace CompensationPlan.Calculo.Bussines
                           pCTemporalCuotaGeneralCompensatoria.Id = Guid.NewGuid().ToString();
                     pCTemporalCuotaGeneralCompensatoria.IdCliente = pCComisionesTemporal.IdCliente;
                     pCTemporalCuotaGeneralCompensatoria.Transaccion = pCComisionesTemporal.Transaccion;
-                    pCTemporalCuotaGeneralCompensatoria.Documento = pCComisionesTemporal.Documento;
-                    pCTemporalCuotaGeneralCompensatoria.Linea = pCComisionesTemporal.Linea;
+                    pCTemporalCuotaGeneralCompensatoria.Documento = (decimal)pCComisionesTemporal.Documento;
+                    pCTemporalCuotaGeneralCompensatoria.Linea = (short)pCComisionesTemporal.Linea;
                     pCTemporalCuotaGeneralCompensatoria.IdVendedor = pCComisionesTemporal.IdVendedor;
-                    pCTemporalCuotaGeneralCompensatoria.Orden = pCComisionesTemporal.Orden;
+                    pCTemporalCuotaGeneralCompensatoria.Orden = (long)pCComisionesTemporal.Orden;
                     pCTemporalCuotaGeneralCompensatoria.Producto = pCComisionesTemporal.Producto;
                     pCTemporalCuotaGeneralCompensatoria.MontoReal = pCTemporalCC.BsComision;
-                    pCTemporalCuotaGeneralCompensatoria.MontoRecibo = pCComisionesTemporal.MontoReal;
+                    pCTemporalCuotaGeneralCompensatoria.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
                     pCTemporalCuotaGeneralCompensatoria.BsComision =  (decimal)pCComisionesTemporal.ComisionCompensatorioCumplimientoCuotaGeneral ;
                     pCTemporalCuotaGeneralCompensatoria.Porcentaje = pCComisionesTemporal.PorcCompensatorioCumplimientoCuotaGeneral;
                     pCTemporalCuotaGeneralCompensatoria.PorcFlat = 0;
@@ -1321,8 +1356,8 @@ namespace CompensationPlan.Calculo.Bussines
                     pCTemporalCuotaGeneralCompensatoria.ComisionCompensatorioCumplimientoCuotaGeneral =(decimal)pCComisionesTemporal.ComisionCompensatorioCumplimientoCuotaGeneral ;
                     pCTemporalCuotaGeneralCompensatoria.PorcCompensatorioCumplimientoCuotaGeneral = (decimal)pCComisionesTemporal.PorcCompensatorioCumplimientoCuotaGeneral;
 
-                    pCTemporalCuotaGeneralCompensatoria.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                    pCTemporalCuotaGeneralCompensatoria.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+                    pCTemporalCuotaGeneralCompensatoria.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                    pCTemporalCuotaGeneralCompensatoria.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                     pCTemporalCuotaGeneralCompensatoria.IdTipoPago = (int)TipoPagoEnum.CumplimientoCuotaGeneralCompensatoria;
                     pCTemporalCuotaGeneralCompensatoria.PeriodoDesde = periodoDesde;
                     pCTemporalCuotaGeneralCompensatoria.PeriodoHasta = periodoHasta;
@@ -1391,25 +1426,25 @@ namespace CompensationPlan.Calculo.Bussines
                     pCTemporalCA.Id = Guid.NewGuid().ToString();
                     pCTemporalCA.IdCliente = pCComisionesTemporal.IdCliente;
                     pCTemporalCA.Transaccion = pCComisionesTemporal.Transaccion;
-                    pCTemporalCA.Documento = pCComisionesTemporal.Documento;
-                    pCTemporalCA.Linea = pCComisionesTemporal.Linea;
+                    pCTemporalCA.Documento = (decimal)pCComisionesTemporal.Documento;
+                    pCTemporalCA.Linea = (short)pCComisionesTemporal.Linea;
                     pCTemporalCA.IdVendedor = pCComisionesTemporal.IdVendedor;
-                    pCTemporalCA.Orden = pCComisionesTemporal.Orden;
+                    pCTemporalCA.Orden = (long)pCComisionesTemporal.Orden;
                     pCTemporalCA.Producto = pCComisionesTemporal.Producto;
-                    pCTemporalCA.MontoReal = pCComisionesTemporal.BsComision;
-                    pCTemporalCA.MontoRecibo = pCComisionesTemporal.MontoReal;
-                    pCTemporalCA.BsComision = pCComisionesTemporal.ComisionCantidadCuotasCumplidas;
-                    pCTemporalCA.PorcCantidadCuotasCumplidas = pCComisionesTemporal.PorcCantidadCuotasCumplidas;
+                    pCTemporalCA.MontoReal = (decimal)pCComisionesTemporal.BsComision;
+                    pCTemporalCA.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
+                    pCTemporalCA.BsComision = (decimal)pCComisionesTemporal.ComisionCantidadCuotasCumplidas;
+                    pCTemporalCA.PorcCantidadCuotasCumplidas = (decimal)pCComisionesTemporal.PorcCantidadCuotasCumplidas;
                     pCTemporalCA.Porcentaje = pCTemporalCA.PorcCantidadCuotasCumplidas;
                     pCTemporalCA.FechaOrden = pCComisionesTemporal.FechaOrden;
                     pCTemporalCA.Concesion = pCComisionesTemporal.Concesion;
-                    pCTemporalCA.CantidadCuotasCumplidas = pCComisionesTemporal.CantidadCuotasCumplidas;
-                    pCTemporalCA.ComisionCantidadCuotasCumplidas = pCComisionesTemporal.ComisionCantidadCuotasCumplidas;
+                    pCTemporalCA.CantidadCuotasCumplidas = (int)pCComisionesTemporal.CantidadCuotasCumplidas;
+                    pCTemporalCA.ComisionCantidadCuotasCumplidas = (decimal)pCComisionesTemporal.ComisionCantidadCuotasCumplidas;
                     pCTemporalCA.ComisionRangoCumplimientoCuotaGeneral = 0;
                     pCTemporalCA.PorcRangoCumplimientoCuotaGeneral = 0;
                     pCTemporalCA.PorcFlat = 0;
-                    pCTemporalCA.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                    pCTemporalCA.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+                    pCTemporalCA.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                    pCTemporalCA.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                     pCTemporalCA.IdTipoPago = (int)TipoPagoEnum.CantidadCuotasCumplidas;
                     pCTemporalCA.PeriodoDesde = periodoDesde;
                     pCTemporalCA.PeriodoHasta = periodoHasta;
@@ -1439,13 +1474,13 @@ namespace CompensationPlan.Calculo.Bussines
                          pCTemporalCantidadCuotasCumplidasCompensatorias.Id = Guid.NewGuid().ToString();
                      pCTemporalCantidadCuotasCumplidasCompensatorias.IdCliente = pCComisionesTemporal.IdCliente;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.Transaccion = pCComisionesTemporal.Transaccion;
-                     pCTemporalCantidadCuotasCumplidasCompensatorias.Documento = pCComisionesTemporal.Documento;
-                     pCTemporalCantidadCuotasCumplidasCompensatorias.Linea = pCComisionesTemporal.Linea;
+                     pCTemporalCantidadCuotasCumplidasCompensatorias.Documento = (decimal)pCComisionesTemporal.Documento;
+                     pCTemporalCantidadCuotasCumplidasCompensatorias.Linea = (short)pCComisionesTemporal.Linea;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.IdVendedor = pCComisionesTemporal.IdVendedor;
-                     pCTemporalCantidadCuotasCumplidasCompensatorias.Orden = pCComisionesTemporal.Orden;
+                     pCTemporalCantidadCuotasCumplidasCompensatorias.Orden = (long)pCComisionesTemporal.Orden;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.Producto = pCComisionesTemporal.Producto;
-                     pCTemporalCantidadCuotasCumplidasCompensatorias.MontoReal = pCComisionesTemporal.BsComision;
-                     pCTemporalCantidadCuotasCumplidasCompensatorias.MontoRecibo = pCComisionesTemporal.MontoReal;
+                     pCTemporalCantidadCuotasCumplidasCompensatorias.MontoReal = (decimal)pCComisionesTemporal.BsComision;
+                     pCTemporalCantidadCuotasCumplidasCompensatorias.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.BsComision = (decimal)pCComisionesTemporal.ComisionCompensatorioCantidadCuotasCumplidas;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.ComisionCompensatorioCantidadCuotasCumplidas = (decimal)pCComisionesTemporal.ComisionCompensatorioCantidadCuotasCumplidas;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.Porcentaje = pCComisionesTemporal.PorcCompensatorioCantidadCuotasCumplidas;
@@ -1456,8 +1491,8 @@ namespace CompensationPlan.Calculo.Bussines
                      pCTemporalCantidadCuotasCumplidasCompensatorias.ComisionRangoCumplimientoCuotaGeneral = 0;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.PorcRangoCumplimientoCuotaGeneral = 0;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.PorcFlat = 0;
-                     pCTemporalCantidadCuotasCumplidasCompensatorias.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                     pCTemporalCantidadCuotasCumplidasCompensatorias.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
+                     pCTemporalCantidadCuotasCumplidasCompensatorias.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                     pCTemporalCantidadCuotasCumplidasCompensatorias.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.IdTipoPago = (int)TipoPagoEnum.CantidadCuotasCumplidasCompensatoria;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.PeriodoDesde = periodoDesde;
                      pCTemporalCantidadCuotasCumplidasCompensatorias.PeriodoHasta = periodoHasta;
@@ -1529,19 +1564,28 @@ namespace CompensationPlan.Calculo.Bussines
                 pCTemporal.Id = Guid.NewGuid().ToString();
                 pCTemporal.IdCliente = pCComisionesTemporal.IdCliente;
                 pCTemporal.Transaccion = pCComisionesTemporal.Transaccion;
-                pCTemporal.Documento = pCComisionesTemporal.Documento;
-                pCTemporal.Linea = pCComisionesTemporal.Linea;
+                pCTemporal.Documento = (decimal)pCComisionesTemporal.Documento;
+                pCTemporal.Linea = (short)pCComisionesTemporal.Linea;
                 pCTemporal.IdVendedor = pCComisionesTemporal.IdVendedor;
-                pCTemporal.Orden = pCComisionesTemporal.Orden;
+                pCTemporal.Orden = (long)pCComisionesTemporal.Orden;
                 pCTemporal.Producto = pCComisionesTemporal.Producto;
-                pCTemporal.MontoReal = pCComisionesTemporal.MontoReal;
-                pCTemporal.MontoRecibo = pCComisionesTemporal.MontoReal;
-                pCTemporal.BsComision = pCComisionesTemporal.BsComision;
+                if (pCComisionesTemporal.MontoReal != null)
+                {
+                    pCTemporal.MontoReal = (decimal)pCComisionesTemporal.MontoReal;
+                    if (pCComisionesTemporal.MontoReal != null)
+                        pCTemporal.MontoRecibo = (decimal)pCComisionesTemporal.MontoReal;
+                }
+
+                if (pCComisionesTemporal.BsComision != null)
+                    pCTemporal.BsComision = (decimal)pCComisionesTemporal.BsComision;
                 pCTemporal.Porcentaje = 0;
                 pCTemporal.PorcFlat = 0;
-                pCTemporal.TotalVentasMes = pCComisionesTemporal.TotalVentasMes;
-                pCTemporal.TotalCuotaMes = pCComisionesTemporal.TotalCuotaMes;
-                pCTemporal.IdTipoPago = pCComisionesTemporal.IdTipoPago;
+                if (pCComisionesTemporal.TotalVentasMes != null)
+                    pCTemporal.TotalVentasMes = (decimal)pCComisionesTemporal.TotalVentasMes;
+                if (pCComisionesTemporal.TotalCuotaMes != null)
+                    pCTemporal.TotalCuotaMes = (decimal)pCComisionesTemporal.TotalCuotaMes;
+                if (pCComisionesTemporal.IdTipoPago != null)
+                    pCTemporal.IdTipoPago = (int)pCComisionesTemporal.IdTipoPago;
                 pCTemporal.CantidadCuotasCumplidas = 0;
                 pCTemporal.PeriodoDesde = periodoDesde;
                 pCTemporal.PeriodoHasta = periodoHasta;
@@ -1570,7 +1614,7 @@ namespace CompensationPlan.Calculo.Bussines
             
             //TODO AGREGAR CALCULO POR CONCESION
             
-            decimal concesion = GetConcesion(pCComisionesTemporal.Orden);
+            decimal concesion = GetConcesion((long)pCComisionesTemporal.Orden);
             decimal factorConcesion = GetFactorConcesion(concesion);
             decimal totalComision = 0;
             decimal comision = 0;
@@ -1593,7 +1637,7 @@ namespace CompensationPlan.Calculo.Bussines
                     {
                         pCComisionesTemporal.Porcentaje = factorConcesion;
                         pCComisionesTemporal.MontoReal = totalNoAfectaBeneficio;
-                        CreaDetalleTemporalPotTipoPago(pCComisionesTemporal, 17, comision,pCComisionesTemporal.MontoReal,concesion);
+                        CreaDetalleTemporalPotTipoPago(pCComisionesTemporal, 17, comision,(decimal)pCComisionesTemporal.MontoReal,concesion);
                     }
                     
                     comision = (totalAfectaBeneficio * factorConcesion)/100;
@@ -1601,7 +1645,7 @@ namespace CompensationPlan.Calculo.Bussines
                     {
                         pCComisionesTemporal.Porcentaje = factorConcesion;
                         pCComisionesTemporal.MontoReal = totalAfectaBeneficio;
-                        CreaDetalleTemporalPotTipoPago(pCComisionesTemporal, 16, comision,pCComisionesTemporal.MontoReal,concesion);
+                        CreaDetalleTemporalPotTipoPago(pCComisionesTemporal, 16, comision,(decimal)pCComisionesTemporal.MontoReal,concesion);
                     }
                     
                 }
@@ -1612,8 +1656,34 @@ namespace CompensationPlan.Calculo.Bussines
 
 
         }
-       
-        
+
+        public PCHistorico GetHistorico(string transaccion,decimal documento,short linea,string producto,long orden,int idTipoPago)
+        {
+            PCHistorico pCHistorico = new PCHistorico();
+            pCHistorico = _context.PCHistorico
+                .Where(h => h.Transaccion == transaccion &&
+                                                    h.Documento == documento && h.Linea == linea &&
+                                                    h.Producto == producto && h.Orden == orden && h.IdTipoPago == idTipoPago)
+                                             .FirstOrDefault();
+
+            return pCHistorico;
+        }
+        public  decimal GetToTalPagadoHistorico(string transaccion, decimal documento, short linea, string producto, long orden, int idTipoPago)
+        {
+            // Ejecutamos la suma directamente en la base de datos
+            var totalComision = _context.PCHistorico
+                .Where(h => h.Transaccion == transaccion &&
+                            h.Documento == documento &&
+                            h.Linea == linea &&
+                            h.Producto == producto &&
+                            h.Orden == orden &&
+                            h.IdTipoPago == idTipoPago)
+                .Sum(h => h.BsComision);
+
+            return totalComision;
+        }
+
+
         public bool ExisteHistorico(PCTemporal pCTemporal)
         {
             bool existe = false;
@@ -1635,6 +1705,36 @@ namespace CompensationPlan.Calculo.Bussines
             return existe;
 
         }
+
+
+        public bool CambioCuota(PCTemporal pCTemporal)
+        {
+            bool result = false;
+            if (ExisteHistorico(pCTemporal))
+            {
+
+                if (pCTemporal.IdTipoPago == (int)TipoPagoEnum.CumplimientoCuotaGeneral)
+                {
+                    var ultimaCuota = UltimaCuotaDelDocumento(pCTemporal);
+                    if (pCTemporal.TotalCuotaMes != ultimaCuota)
+                    {
+                        result = true;
+                    }
+                }
+                if (pCTemporal.IdTipoPago == (int)TipoPagoEnum.CantidadCuotasCumplidas)
+                {
+                    var cantidaCuotaCumplida = UltimaCAntidadCuotaCumplida(pCTemporal);
+                    if (pCTemporal.CantidadCuotasCumplidas != cantidaCuotaCumplida)
+                    {
+                        result = true;
+                    }
+                }
+                return result;
+            }
+
+
+            return result;
+        }
         public PCTemporal CacularDiferenciaPagar(PCTemporal pCTemporal)
         {
             decimal pagadoHistorico = 0;
@@ -1643,6 +1743,13 @@ namespace CompensationPlan.Calculo.Bussines
             int cantidaCuotaCumplida = 0;
             PCSysFile pCSysfile = new PCSysFile();
             pCSysfile = _context.PCSysfile.FirstOrDefault();
+            /*var cambioCuota = CambioCuota(pCTemporal);
+            if (!cambioCuota)
+            {
+                pCTemporal.BsComision = diferenciaComision;
+                return pCTemporal;
+            }*/
+
             if (!ExisteHistorico(pCTemporal))
             {
                 return pCTemporal;
@@ -1915,7 +2022,7 @@ namespace CompensationPlan.Calculo.Bussines
         public PCAñoMesOrden AñoOrden(string Orden,DateTime fechaIngreso)
         {
 
-            PCAñoMesOrden pCAñoMesOrden = new PCAñoMesOrden();
+           // PCAñoMesOrden pCAñoMesOrden = new PCAñoMesOrden();
             PCAñoMesOrden result = new PCAñoMesOrden();
             _context.Database.ExecuteSqlCommand("PCAñoOrden @p0", Orden);
 
@@ -1931,8 +2038,8 @@ namespace CompensationPlan.Calculo.Bussines
                 result.Año = pcAñoMesOrden.Año;
                 result.Mes = pcAñoMesOrden.Mes;
                 result.Orden = pcAñoMesOrden.Orden;
-                result.Concesion = pCAñoMesOrden.Concesion;
-                result.Cantidad = pCAñoMesOrden.Cantidad;
+                result.Concesion = pcAñoMesOrden.Concesion;
+                result.Cantidad = pcAñoMesOrden.Cantidad;
             }
 
 
@@ -2069,16 +2176,25 @@ namespace CompensationPlan.Calculo.Bussines
 
         public DateTime? GetfechaOrden(string orden)
         {
-            _context.Database.ExecuteSqlCommand("PCAñoOrden @p0", orden);
-            DateTime? result = null;
-            PCAñoMesOrden pCAñoMesOrden = new PCAñoMesOrden();
-            pCAñoMesOrden = _context.PCAñoMesOrden.Where(v => v.Orden == orden).FirstOrDefault();
-            if (pCAñoMesOrden != null)
+            try
             {
-                result = pCAñoMesOrden.FechaOrden;
+                _context.Database.ExecuteSqlCommand("PCAñoOrden @p0", orden);
+                DateTime? result = null;
+                PCAñoMesOrden pCAñoMesOrden = new PCAñoMesOrden();
+                pCAñoMesOrden = _context.PCAñoMesOrden.Where(v => v.Orden == orden).FirstOrDefault();
+                if (pCAñoMesOrden != null)
+                {
+                    result = pCAñoMesOrden.FechaOrden;
+                }
+
+                return result;
             }
-          
-            return result;
+            catch (Exception e)
+            {
+                var a = e.Message;
+                return DateTime.Now;
+            }
+           
         }
         
      

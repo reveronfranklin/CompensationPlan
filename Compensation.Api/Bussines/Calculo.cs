@@ -154,7 +154,7 @@ namespace Compensation.Api.Bussines
                 var añoMesOrden = AñoOrden(pCComisionesTemporal.Orden.ToString());
 
                 idSubcategoria = SubcategoriaProducto(pCComisionesTemporal.Producto.Trim());
-                var comisionFlat = ComisionFlat(idSubcategoria, pCComisionesTemporal.MontoReal);
+                var comisionFlat = ComisionFlat(idSubcategoria, (decimal)pCComisionesTemporal.MontoReal);
                 pCComisionesTemporal.BsComision = comisionFlat.Comision;
                 pCComisionesTemporal.PorcFlat = comisionFlat.Porcentaje;
 
@@ -164,28 +164,28 @@ namespace Compensation.Api.Bussines
                 pCComisionesTemporal.PorcCompensatorioComisionFlat = flatCompensatoria.Porcentaje;
                 pCComisionesTemporal.FactorComisionFlat = flatCompensatoria.Factor;
 
-                var comisionCumplimientoCuotaGeneral = ComisionCumplimientoCuotaGeneral(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor.Trim(), pCComisionesTemporal.BsComision);
+                var comisionCumplimientoCuotaGeneral = ComisionCumplimientoCuotaGeneral(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor.Trim(), (decimal)pCComisionesTemporal.BsComision);
                 pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneral.Comision;
                 pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneral.Porcentaje;
                 pCComisionesTemporal.TotalCuotaMes = comisionCumplimientoCuotaGeneral.TotalCuota;
                 pCComisionesTemporal.TotalVentasMes = comisionCumplimientoCuotaGeneral.TotalVenta;
 
                 var comisionCumplimientoCuotaGeneralCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorCumplimientoCuotaGeneral,
-                    pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral, pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral);
+                    (decimal)pCComisionesTemporal.ComisionRangoCumplimientoCuotaGeneral, (decimal)pCComisionesTemporal.PorcRangoCumplimientoCuotaGeneral);
                 pCComisionesTemporal.ComisionCompensatorioCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Comision;
                 pCComisionesTemporal.PorcCompensatorioCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Porcentaje;
                 pCComisionesTemporal.FactorCumplimientoCuotaGeneral = comisionCumplimientoCuotaGeneralCompensatoria.Factor;
                 
                 
                 
-                var comisionCantidadCuotasCumplidas = ComisionCantidadCuotasCumplidas(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor, pCComisionesTemporal.BsComision);
+                var comisionCantidadCuotasCumplidas = ComisionCantidadCuotasCumplidas(añoMesOrden.Año, añoMesOrden.Mes, pCComisionesTemporal.IdVendedor, (decimal)pCComisionesTemporal.BsComision);
                 pCComisionesTemporal.PorcCantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.Porcentaje;
                 pCComisionesTemporal.ComisionCantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.Comision;
                 pCComisionesTemporal.CantidadCuotasCumplidas = comisionCantidadCuotasCumplidas.CantidadCuotasCumplidas;
 
                 
                 var comisionCantidadCuotasCumplidasCompensatoria = CalculaPagoCompensatorio(pCSysfile.FactorCantidadCuotasCumplidas,
-                    pCComisionesTemporal.ComisionCantidadCuotasCumplidas,  pCComisionesTemporal.PorcCantidadCuotasCumplidas);
+                    (decimal)pCComisionesTemporal.ComisionCantidadCuotasCumplidas,  (decimal)pCComisionesTemporal.PorcCantidadCuotasCumplidas);
                 pCComisionesTemporal.ComisionCompensatorioCantidadCuotasCumplidas  = comisionCantidadCuotasCumplidasCompensatoria.Comision;
                 pCComisionesTemporal.PorcCompensatorioCantidadCuotasCumplidas = comisionCantidadCuotasCumplidasCompensatoria.Porcentaje;
                 pCComisionesTemporal.FactorComisionFlat = comisionCantidadCuotasCumplidasCompensatoria.Factor;

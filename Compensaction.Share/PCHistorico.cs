@@ -26,6 +26,8 @@ namespace Compensaction.Share
 
         public decimal BsComision { get; set; }
 
+        public decimal? Porcentaje { get; set; }
+
         public decimal PorcFlat { get; set; }
 
         public decimal ComisionRangoCumplimientoCuotaGeneral { get; set; }
